@@ -78,8 +78,9 @@ public:
     for (unsigned int i = 0; i < numberTimesteps; i++) {
       simulation->simulateOneTimestep();
     }
-    _curForceTime += simulation->timers()->getTimer("SIMULATION_FORCE_CALCULATION")->get_etime();
-    _curForceTime += simulation->timers()->getTimer("MamicoCoupling")->get_etime();
+    _curForceTime = simulation->timers()->getTimer("SIMULATION_FORCE_CALCULATION")->get_etime();
+    if (ls1MamicoPlugin != nullptr)
+      _curForceTime += ls1MamicoPlugin->getCumulativeBeforeForcesTime();
   }
   virtual void rebalance(std::array<double, 3> newBoxMin, std::array<double, 3> newBoxMax) override {
     global_simulation = simulation;
@@ -92,7 +93,7 @@ public:
     }
   }
   virtual double getForceComputationTime() { return _curForceTime - _prevForceTime; }
-  virtual void clearForceComputationTime() { _curForceTime = _prevForceTime; }
+  virtual void clearForceComputationTime() { _prevForceTime = _curForceTime; }
   /** simulates a single time step*/
   // virtual void simulateTimestep(const unsigned int &thisTimestep ){const
   // unsigned int steps=1; simulateTimesteps(thisTimestep,steps);} TODO BUG
@@ -102,12 +103,6 @@ public:
     // coupling::interface::MamicoInterfaceProvider<ls1::LS1RegionWrapper, MDSIMULATIONFACTORY_DIMENSION>::getInstance().setCouplingCellService(
     //     couplingCellService);
     global_simulation = simulation;
-    PluginBase* searchedPlugin = simulation->getPlugin("MamicoCoupling");
-    if (searchedPlugin == nullptr) {
-      std::cout << "ERROR: MaMiCo plugin not found!" << std::endl;
-      exit(EXIT_FAILURE);
-    }
-    ls1MamicoPlugin = dynamic_cast<MamicoCoupling*>(searchedPlugin);
     if (ls1MamicoPlugin != nullptr) {
       ls1MamicoPlugin->setMamicoCouplingCellService(couplingCellService);
     } else {
@@ -129,6 +124,12 @@ public:
     simulation->getDomain()->thermostatOff();
     simulation->getDomain()->setExplosionHeuristics(false);
     // after this point the mamico plugin exists and is accessible
+    PluginBase* searchedPlugin = simulation->getPlugin("MamicoCoupling");
+    if (searchedPlugin == nullptr) {
+      std::cout << "ERROR: MaMiCo plugin not found!" << std::endl;
+      exit(EXIT_FAILURE);
+    }
+    ls1MamicoPlugin = dynamic_cast<MamicoCoupling*>(searchedPlugin);
     simulation->prepare_start();
     simulation->preSimLoopSteps();
   }

@@ -33,7 +33,7 @@
 #include <mpi.h>
 #endif
 #include <chrono>
-#include <math.h>
+#include <cmath>
 #include <random>
 #include <sys/time.h>
 
@@ -687,6 +687,17 @@ protected:
     std::array<double, 3> boxMax{resultVertices[1][0], resultVertices[1][1], resultVertices[1][2]};
     std::cout << "rank " << _rank << " boxmin " << boxMin[0] << " " << boxMin[1] << " " << boxMin[2] << std::endl;
     std::cout << "rank " << _rank << " boxmax " << boxMax[0] << " " << boxMax[1] << " " << boxMax[2] << std::endl;
+
+    // round box to nearest cell size
+    tarch::la::Vector<3, double> dx(_mamicoConfig.getCouplingCellConfiguration().getCouplingCellSize());
+    // since minSize is already set, rounding is safe
+    for (int i = 0; i < 3; i++) {
+      boxMin[i] = std::round(boxMin[i]/dx[i]) * dx[i];
+      boxMax[i] = std::round(boxMax[i]/dx[i]) * dx[i];
+    }
+    std::cout << "rank " << _rank << " latched boxmin " << boxMin[0] << " " << boxMin[1] << " " << boxMin[2] << std::endl;
+    std::cout << "rank " << _rank << " latched boxmax " << boxMax[0] << " " << boxMax[1] << " " << boxMax[2] << std::endl;
+
 
     if (_simpleMDConfig.getDomainDecompConfiguration().getRebalanceFrequency() != 0 &&
         cycle % _simpleMDConfig.getDomainDecompConfiguration().getRebalanceFrequency() == 0) {
