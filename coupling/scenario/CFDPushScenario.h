@@ -691,12 +691,45 @@ protected:
     // round box to nearest cell size
     tarch::la::Vector<3, double> dx(_mamicoConfig.getCouplingCellConfiguration().getCouplingCellSize());
     // since minSize is already set, rounding is safe
+    // also calc own weights
+    std::array<int, 6> ownNumCellData;
+    auto coords = IDXS.getProcessCoords();
     for (int i = 0; i < 3; i++) {
       boxMin[i] = std::round(boxMin[i]/dx[i]) * dx[i];
       boxMax[i] = std::round(boxMax[i]/dx[i]) * dx[i];
+      ownNumCellData[i] = coords[i];
+      ownNumCellData[i+3] = static_cast<int>((boxMax[i] - boxMin[i])/dx[i]);
     }
     std::cout << "rank " << _rank << " latched boxmin " << boxMin[0] << " " << boxMin[1] << " " << boxMin[2] << std::endl;
     std::cout << "rank " << _rank << " latched boxmax " << boxMax[0] << " " << boxMax[1] << " " << boxMax[2] << std::endl;
+    
+    // calc new subdomain weights
+    auto maxCoords = _simpleMDConfig.getMPIConfiguration().getNumberOfProcesses();
+    tarch::la::Vector<dim, std::vector<unsigned int>> subdomainWeights;
+    std::vector<int> recvNumCellData;
+    recvNumCellData.resize(maxCoords[0]*maxCoords[1]*maxCoords[2]*6);
+    MPI_Gather(ownNumCellData.data(), 6, MPI_INT, recvNumCellData.data(), 6,
+      MPI_INT, 0, _multiMDService->getLocalCommunicator());
+    if(_rank == 0) {
+      std::cout << "recd nums: " << recvNumCellData.size() << " nums: ";
+      for (unsigned int i = 0;  i < recvNumCellData.size(); i++) {
+        std::cout << recvNumCellData[i] << ", ";
+      }
+      std::cout << std::endl;
+    }
+    for(unsigned int i = 0; i < 3; i++) {
+      subdomainWeights[i].resize(maxCoords[i]);
+      for (unsigned int j = 0; j < recvNumCellData.size()/6; j++) {
+        subdomainWeights[i][recvNumCellData[j*6+i]] = recvNumCellData[j*6+3+i];
+      }
+      if(_rank == 0) {
+        std::cout << "subdomain weights at dim " << i << ": ";
+        for(auto num: subdomainWeights[i]) {
+          std::cout << num << ", ";
+        }
+        std::cout << std::endl;
+      }
+    }
 
 
     if (_simpleMDConfig.getDomainDecompConfiguration().getRebalanceFrequency() != 0 &&
