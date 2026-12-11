@@ -1,0 +1,16 @@
+#ifndef _MOLECULARDYNAMICS_COUPLING_SERVICES_LOADBALANCINGSERVICE_H_
+#define _MOLECULARDYNAMICS_COUPLING_SERVICES_LOADBALANCINGSERVICE_H_
+
+#pragma once
+
+namespace coupling {
+namespace services {
+
+template <unsigned int dim> class LoadBalancingService;
+
+}
+}
+
+
+
+#endif //_MOLECULARDYNAMICS_COUPLING_SERVICES_LOADBALANCINGSERVICE_H_

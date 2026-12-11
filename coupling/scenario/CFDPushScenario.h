@@ -708,9 +708,9 @@ protected:
     tarch::la::Vector<dim, std::vector<unsigned int>> subdomainWeights;
     std::vector<int> recvNumCellData;
     recvNumCellData.resize(maxCoords[0]*maxCoords[1]*maxCoords[2]*6);
-    MPI_Gather(ownNumCellData.data(), 6, MPI_INT, recvNumCellData.data(), 6,
-      MPI_INT, 0, _multiMDService->getLocalCommunicator());
-    if(_rank == 0) {
+    MPI_Allgather(ownNumCellData.data(), 6, MPI_INT, recvNumCellData.data(), 6,
+      MPI_INT, _multiMDService->getLocalCommunicator());
+    if(_rank == 1) {
       std::cout << "recd nums: " << recvNumCellData.size() << " nums: ";
       for (unsigned int i = 0;  i < recvNumCellData.size(); i++) {
         std::cout << recvNumCellData[i] << ", ";
@@ -722,7 +722,7 @@ protected:
       for (unsigned int j = 0; j < recvNumCellData.size()/6; j++) {
         subdomainWeights[i][recvNumCellData[j*6+i]] = recvNumCellData[j*6+3+i];
       }
-      if(_rank == 0) {
+      if(_rank == 1) {
         std::cout << "subdomain weights at dim " << i << ": ";
         for(auto num: subdomainWeights[i]) {
           std::cout << num << ", ";
