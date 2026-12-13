@@ -92,7 +92,6 @@ public:
    * ls1 inits its molecules in two ways: either it gives every molecule in the whole simulation consecutive IDs (old system, check CubicGridGeneratorInternal),
    * or it divides the whole unsigned int space into ID pools per rank (check MoleculeIDPool.h). Regardless of which method it chooses, the system below (taking
    * the biggest ID, and interweaving molecules by incrementing by rank number) should make sure that no clashes occur, while maintaining unique IDs.
-   *
    */
   void setupIDcounterForParticleAddition() {
     _locSimulation->getDomain()->updateMaxMoleculeID(_locSimulation->getMoleculeContainer(), &(_locSimulation->domainDecomposition()));
@@ -134,7 +133,7 @@ public:
     _particleContainer->addParticle(molecule);
   }
 
-  void deleteMolecule(ParticleIterator& iterator) { _particleContainer->deleteMolecule(iterator, false); }
+  void deleteMolecule(RegionParticleIterator& iterator) { _particleContainer->deleteMolecule(iterator, false); }
 
   void addMolecule(const coupling::interface::Molecule<3>& molecule) {
     if (!_IDinited) {
